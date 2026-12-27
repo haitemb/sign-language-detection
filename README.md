@@ -1,345 +1,79 @@
-# Sign Language Detection System
+# Isolated sign recognition with MediaPipe and LSTMs
 
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue)](https://github.com/haitemb/sign-language-detection)
-[![Python](https://img.shields.io/badge/Python-3.8%2B-green)](https://www.python.org/)
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange)](https://www.tensorflow.org/)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand%20Tracking-blue)](https://mediapipe.dev/)
+I recorded 1,020 clips of 18 signs and trained a sequence classifier to recognize one sign at a time. The webcam demo draws the hands on a blank canvas and saves only the landmark animation and prediction.
 
-A real-time sign language recognition system that uses **MediaPipe** for hand landmark extraction and **LSTM neural networks** for sequence classification. This project allows you to create your own custom sign language dataset and train a model to recognize specific signs in real-time.
+[![Three accelerated hand landmark examples showing predictions for yes, name and mother](media/demo.gif)](media/sign-recognition.mp4)
 
-## 📹 Demo Video
-[![Demo Video](https://img.shields.io/badge/Watch-Demo_Video-red)](https://github.com/haitemb/sign-language-detection/raw/main/test_video.mp4)
+[Watch the 14-second MP4](https://github.com/haitemb/sign-language-detection/raw/refs/heads/main/media/sign-recognition.mp4) · [Evaluation report](docs/REPORT.md) · [Per-sign results](docs/per_sign.csv)
 
-*Include your test video file named `test_video.mp4` in the repository root*
+The demo replays three selected webcam takes at 30 frames per second. Each prediction follows 90 captured frames. The displayed score is the largest softmax output, rounded to two decimals. It is not a calibrated probability of correctness.
 
-## ✨ Features
+## What the model learned
 
-- **🎥 Custom Dataset Recording**: Interactive script to record your own sign language videos
-- **✋ Automatic Landmark Extraction**: Uses MediaPipe to extract 3D hand landmarks from videos
-- **🧠 LSTM Sequence Classification**: Deep learning model that understands temporal patterns in signs
-- **🔮 Real-time Prediction**: Live webcam recognition with visual feedback
-- **🔄 Dataset Management**: Tools to add/remove signs and manage your dataset
-- **📊 Custom Vocabulary**: Train on any signs you want to recognize
+The selected checkpoint classified **148 of 153 held-out clips correctly** (96.7% accuracy, 0.965 macro F1). I was the only signer in this dataset. Similar takes from the same session may occur across splits. Performance on new signers remains unmeasured.
 
-## 🛠️ How It Was Built
+A data-ordering issue shaped the experiment. The extractor processes one label folder at a time. Passing that ordered archive directly to Keras with a tail validation split would leave the training set without a single example of *yes* or *you*. The revised trainer shuffles within each class and reserves separate validation and test examples before fitting.
 
-### The Journey & Challenges
+| Partition | Clips | Purpose |
+| --- | ---: | --- |
+| Training | 714 | Fit model weights |
+| Validation | 153 | Select the checkpoint and adjust the learning rate |
+| Test | 153 | Evaluate the selected checkpoint |
 
-Building this system involved several key challenges:
+All 18 labels appear in every partition. The retrained model recognized all 14 *yes* clips and all 10 *you* clips in the test split. Two of the five mistakes were *mother* classified as *father*. The [report](docs/REPORT.md) explains why the original checkpoint comparison is diagnostic.
 
-1. **Dataset Creation**: 
-   - Recording consistent sign language videos is difficult
-   - Different lighting conditions, backgrounds, and hand positions affect accuracy
-   - I recorded **18 distinct signs** myself, with 30-50 videos per sign
+![Confusion counts and learning curves for the single-signer experiment](docs/evaluation.png)
 
-2. **Model Training Difficulties**:
-   - Similar signs (like "i" and "you") often confused the model
-   - Solution: Carefully selected **distinct signs** and trained multiple model versions
-   - Created **7 different model iterations** before achieving good accuracy
-   - The included model is version 7 (`latest_model_lstm_1.h5`) - the best performing one
+## Try the included model
 
-3. **Technical Approach**:
-   - Used MediaPipe for robust hand tracking in various conditions
-   - Implemented LSTM to capture the temporal nature of sign language
-   - Added data augmentation to improve generalization
+Use 64-bit Python 3.11 on Windows. The [inference checkpoint](model/best.h5) and [label map](model/label_map.json) are included. No training data or external service is required.
 
-## 📁 Project Structure
-sign-language-detection/
-
-├── 📄 record.py # Record your own sign language videos
-
-├── 📄 extract_landmarks.py # Extract hand landmarks from videos
-
-├── 📄 train_lstm.py # Train LSTM model on your dataset
-
-├── 📄 live_test.py # Real-time sign language recognition
-
-├── 📄 remove.py # Manage dataset (add/remove classes)
-
-├── 📄 sign_language_model.h5 # Pre-trained model (18 signs)
-
-├── 📄 requirements.txt # Python dependencies
-
-├── 📄 README.md # This file
-
-└── 📁 data/ # i did not put my dataset because i dont want to put my images in the internet sorry for that but you can record your own with record.py (empty)
-
-
-
-## 🚀 Quick Start (Test Pre-trained Model)
-
-### 1. Clone & Setup
-```bash
-
+```powershell
 git clone https://github.com/haitemb/sign-language-detection.git
 cd sign-language-detection
-
-# Create virtual environment (recommended)
-python -m venv venv
-
-# Activate (Windows)
-venv\Scripts\activate
-
-# Activate (Mac/Linux)
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-```
-Test with Webcam
-```bash
-
-python live_test.py
-
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe live_test.py
 ```
 
-Instructions:
+The default command checks model loading, MediaPipe and a blank input without opening the camera. To start the interactive demo, run
 
-Press Enter to start recording (2-second delay)
-
-Perform the sign clearly
-
-See prediction displayed in green text
-
-Press q to quit
-
-3. Supported Signs (Pre-trained Model)
-The included model recognizes these 18 signs:
-
-Sign	Meaning	Sign	Meaning
-
-👋	bye bye	👉	come
-
-👨	father	👍	great
-
-👋	hello	❓	how
-
-👆	i	🤟	i love you
-
-➕	more	👩	mother
-
-📛	name	❌	no
-
-🙏	please	👋	see you later
-
-✋	stop	🙏	thanks
-
-✅	yes	👉	you
-
-note: the emojis are just emojis if you want to know how the actual word looks like just go ao youtube and search for that word in ASL and watch a video 
-
-### 🎬 Create Your Own Dataset
-Step 1: Record Videos
-```bash
-
-python record.py
-
-```
-Process:
-
-Enter the sign name (e.g., "hello")
-
-Choose number of videos (30-50 recommended)
-
-Position yourself in frame
-
-Press Enter to start recording (3 seconds per video)
-
-Videos save to data/<sign_name>/
-
-Tips:
-
-Use consistent lighting
-
-Keep background simple
-
-Maintain same distance from camera
-
-Perform sign clearly and consistently
-Step 2: Extract Landmarks
-```bash
-
-python extract_landmarks.py
-
+```powershell
+.\.venv\Scripts\python.exe live_test.py --camera
 ```
 
-This processes all videos in data/ and:
+Type **START**, press **Enter** in the preview window and wait two seconds. Perform one sign while the counter advances. Press **Esc** to exit. A successful take saves a silent landmark-only MP4 in `recordings/`. Raw webcam frames are processed in memory. Capture duration depends on the camera and computer.
 
-Extracts 21 hand landmarks per frame using MediaPipe
+The vocabulary is *by by* (bye-bye), *come*, *father*, *great*, *hello*, *how*, *i*, *i love you*, *more*, *mother*, *name*, *no*, *please*, *see you later*, *stop*, *thanks*, *yes* and *you*. The model always chooses from these labels when hands are detected. It cannot reject unfamiliar signs or translate continuous signing.
 
-Saves landmarks as numpy arrays
+## From video to prediction
 
-Creates label_map.json for class mapping
-
-Step 3: Train Your Model
-```bash
-
-python train_lstm.py
-
-```
-Training Process:
-
-80/20 train-test split
-
-50 epochs (adjustable)
-
-Saves best model as sign_language_model.h5
-
-Training history plot saved as training_history.png
-
-### 🛠️ Advanced: Dataset Management
-Using remove.py
-This utility helps manage your dataset:
-
-```bash
-
-python remove.py
-
-```
-What it does:
-
-Remove problematic sign classes from your dataset
-
-Update label mappings automatically
-
-Clean up before retraining
-
-To use:
-
-Edit remove.py and set REMOVE_CLASSES = ["class_to_remove"]
-
-Run the script
-
-Retrain your model
-
-Adding New Signs
-Record new videos: python record.py
-
-Extract landmarks: python extract_landmarks.py
-
-Retrain model: python train_lstm.py
-### 📊 Model Architecture
-```bash
-
-LSTM-based Sequence Classifier:
-Input: (frames, 63)  # 21 landmarks × 3 coordinates
-↓
-LSTM (128 units) with Dropout (0.5)
-↓
-LSTM (64 units) with Dropout (0.5)
-↓
-Dense (64 units, ReLU)
-↓
-Dense (num_classes, Softmax)
-
+```mermaid
+flowchart LR
+  A[90 frames] --> B[MediaPipe Hands]
+  B --> C[138 features per frame]
+  C --> D[LSTM 256]
+  D --> E[LSTM 128]
+  E --> F[Dense 64 with ReLU]
+  F --> G[18 softmax scores]
 ```
 
-Key Specifications:
+[MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) supplies pretrained hand tracking. My code turns the tracks into a fixed-length sequence and uses [TensorFlow and Keras](https://www.tensorflow.org/) to train the classifier.
 
-Sequence length: 30 frames (1 second at 30 FPS)
+| Frame features | Values | Representation |
+| --- | ---: | --- |
+| Hand coordinates | 126 | 2 hands × 21 landmarks × 3 coordinates, centered at the wrist and scaled by the distance to the index finger base |
+| Handedness | 2 | One right-hand indicator per detected hand slot |
+| Geometry | 10 | Three center coordinates, wrist-to-middle-tip distance and mean distance to four fingertips per hand |
 
-Input features: 63 (21 landmarks × 3 coordinates)
+Missing hands are zero-filled. The geometry features retain absolute position and scale. Both recurrent layers use 0.3 dropout after their outputs. The classifier has 611,026 parameters.
 
-Optimizer: Adam with learning rate 0.001
+## Reproduce the analysis
 
-Loss: Categorical Crossentropy
+The recordings and processed landmark archive are private. The [training log](docs/history.csv) and [aggregate counts](docs/results.json) are sufficient to regenerate the chart and per-class metrics.
 
-### 🔧 Customization
-Adjust Training Parameters
-Edit train_lstm.py:
-```bash
-
-EPOCHS = 50           # Increase for better accuracy
-BATCH_SIZE = 32       # Adjust based on GPU memory
-SEQ_LENGTH = 30       # Frames per sequence
-
+```powershell
+.\.venv\Scripts\python.exe plot_results.py docs runs/analysis
 ```
-Add Data Augmentation
-In train_lstm.py, uncomment augmentation section:
-```bash
 
-# Add noise to landmarks
-noise = np.random.normal(0, 0.01, X_train.shape)
-X_train = X_train + noise
-
-```
-## 🚨 Common Issues & Solutions
-1. Model Confuses Similar Signs
-Problem: Signs like "i" and "you" look similar
-
-Solution:
-
-Record more distinctive examples
-
-Use remove.py to remove confusing classes
-
-Increase training data for similar pairs
-
-2. Poor Real-time Detection
-Problem: Model doesn't recognize signs in real-time
-
-Solution:
-
-Ensure consistent lighting during recording
-
-Position hands similarly in training and testing
-
-Increase sequence length to capture full sign
-3. MediaPipe Detection Fails
-Problem: Hand landmarks not detected
-
-Solution:
-
-Improve lighting conditions
-
-Move closer to camera
-
-Use plain background
-
-Adjust min_detection_confidence in scripts
-
-## 📈 Performance Tips
-Dataset Quality > Quantity: 30 well-recorded videos beat 100 poor ones
-
-Lighting Matters: Consistent lighting improves accuracy by 30%
-
-Background: Plain backgrounds work best
-
-Sign Clarity: Exaggerate signs slightly for better detection
-
-Training: More epochs = better accuracy (but watch for overfitting)
-
-## 🤝 Contributing
-Found a bug or want to improve the project?
-
-Fork the repository
-
-Create a feature branch (git checkout -b feature/improvement)
-
-Commit changes (git commit -m 'Add some feature')
-
-Push to branch (git push origin feature/improvement)
-
-Open a Pull Request
-
-## 📝 License
-This project is open source and available under the MIT License.
-## 🙏 Acknowledgments
-MediaPipe for hand tracking
-
-TensorFlow for deep learning framework
-
-All open-source contributors
-
-## 📧 Contact
-Have questions or suggestions?
-
-GitHub Issues: Create an issue
-
-Project Link: https://github.com/haitemb/sign-language-detection
-
-
-
-### ⭐ If you find this project useful, please give it a star on GitHub! ⭐
-
+For training on your own consented clips, see the [data and training guide](docs/training.md). The next evaluation should hold out complete sessions and signers, then measure false predictions on idle hands and unfamiliar gestures.
