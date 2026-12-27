@@ -1,37 +1,22 @@
 import cv2
 import time
 import os
-import shutil
+import re
 
 label = input("Class name: ").strip()
 samples = int(input("how many videos to record: "))
 
-save_path = f"data/{label}"
-
-if os.path.exists(save_path):
-    choice = input("Folder exists. Add more videos? (y/n): ").strip().lower()
-    if choice == 'y':
-        # continue numbering
-        existing_videos = [f for f in os.listdir(save_path) if f.endswith(".mp4")]
-        if existing_videos:
-            # find last number
-            nums = []
-            for f in existing_videos:
-                try:
-                    nums.append(int(f.split("_")[-1].split(".")[0]))
-                except:
-                    pass
-            start_count = max(nums)
-        else:
-            start_count = 0
-    else:
-        # delete old and start fresh
-        shutil.rmtree(save_path)
-        os.makedirs(save_path)
-        start_count = 0
-else:
-    os.makedirs(save_path, exist_ok=True)
-    start_count = 0
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]*", label):
+    raise SystemExit("Enter one label without path separators.")
+save_path = os.path.join("data", label)
+if os.path.islink(save_path):
+    raise SystemExit("Choose a plain local folder.")
+os.makedirs(save_path, exist_ok=True)
+numbers = [int(m[1]) for f in os.listdir(save_path)
+           if (m := re.fullmatch(re.escape(label) + r"_(\d+)\.mp4", f))]
+start_count = max(numbers, default=0)
+if input("This records raw video to data/. Type RECORD to proceed: ") != "RECORD":
+    raise SystemExit("Cancelled.")
 
 cap = cv2.VideoCapture(0)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 256)
@@ -58,6 +43,8 @@ while count < start_count + samples:
         time.sleep(2)
 
         filename = f"{save_path}/{label}_{count}.mp4"
+        if os.path.exists(filename):
+            raise FileExistsError(filename)
         out = cv2.VideoWriter(filename, fourcc, 30, (256,256))
 
         record_frames = 90   # 3 seconds @30fps

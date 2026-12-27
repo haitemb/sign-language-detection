@@ -48,3 +48,16 @@ Thumbs.db
 
 # Jupyter Notebook
 .ipynb_checkpoints/
+# Local runs and user recordings
+.env
+.env.*
+*.npz
+*.npy
+*.keras
+*.mkv
+*.webm
+latest_dataset_1/
+recordings/
+runs/
+!model/best.h5
+!media/sign-recognition.mp4

@@ -1,78 +1,28 @@
-import numpy as np
+"""Filter a processed archive into a new folder without editing the source."""
+import argparse
 import json
-import os
+from pathlib import Path
+import numpy as np
 
-OUTPUT_DIR = "latest_dataset_1"
-NPZ_PATH = os.path.join(OUTPUT_DIR, "enhanced_signs_landmarks.npz")
-LABEL_MAP_PATH = os.path.join(OUTPUT_DIR, "label_map.json")
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source",type=Path)
+    parser.add_argument("destination",type=Path)
+    parser.add_argument("labels",nargs="+")
+    args=parser.parse_args()
+    names=json.loads((args.source/"label_map.json").read_text())
+    if not set(args.labels) < set(names):
+        parser.error("Select an existing subset and leave at least one class.")
+    with np.load(args.source/"enhanced_signs_landmarks.npz",allow_pickle=False) as z:
+        y=z["Y"]
+        ids=sorted(i for k,i in names.items() if k not in args.labels)
+        keep=np.isin(y,ids)
+        arrays={key:z[key][keep] for key in ("X","HAND_PRESENCE") if key in z}
+        arrays["Y"]=np.searchsorted(ids,y[keep])
+    args.destination.mkdir(parents=True,exist_ok=False)
+    np.savez_compressed(args.destination/"enhanced_signs_landmarks.npz",**arrays)
+    remapped={k:ids.index(i) for k,i in names.items() if i in ids}
+    (args.destination/"label_map.json").write_text(json.dumps(remapped,indent=2))
 
-# ---------------------------------------------
-# EDIT THIS: list of glosses to remove
-REMOVE_CLASSES = ["you"]   # example
-# ---------------------------------------------
-
-# Load NPZ
-data = np.load(NPZ_PATH, allow_pickle=True)
-keys = list(data.keys())
-print("Found keys in NPZ:", keys)
-
-X = data["X"]
-Y = data["Y"]
-FNS = data["FNS"]
-HP = data["HAND_PRESENCE"]
-
-print("[INFO] Shapes:")
-print("  X:", X.shape)
-print("  Y:", Y.shape)
-print("  FNS:", FNS.shape)
-print("  HP:", HP.shape)
-
-# Load original label map
-with open(LABEL_MAP_PATH, "r", encoding="utf-8") as f:
-    class2idx = json.load(f)
-
-idx2class = {v: k for k, v in class2idx.items()}
-
-print("[INFO] Original classes:", len(class2idx))
-
-# Determine which samples to keep
-keep_indices = [
-    i for i, y in enumerate(Y)
-    if idx2class[y] not in REMOVE_CLASSES
-]
-
-# Filter dataset
-X_new = X[keep_indices]
-Y_new = Y[keep_indices]
-FNS_new = FNS[keep_indices]
-HP_new = HP[keep_indices]
-
-# Build new label map
-remaining_classes = sorted({idx2class[y] for y in Y_new})
-new_class2idx = {cls: i for i, cls in enumerate(remaining_classes)}
-
-# Remap Y
-Y_new = np.array([new_class2idx[idx2class[y]] for y in Y_new], dtype=np.int64)
-
-print("[INFO] New shapes after removal:")
-print("  X:", X_new.shape)
-print("  Y:", Y_new.shape)
-print("  FNS:", FNS_new.shape)
-print("  HP:", HP_new.shape)
-
-print("[INFO] New label map:", new_class2idx)
-
-# Save updated NPZ
-np.savez_compressed(
-    NPZ_PATH,
-    X=X_new,
-    Y=Y_new,
-    FNS=FNS_new,
-    HAND_PRESENCE=HP_new,
-)
-
-# Update label_map.json
-with open(LABEL_MAP_PATH, "w", encoding="utf-8") as f:
-    json.dump(new_class2idx, f, indent=2)
-
-print("\n[✔] DONE — unwanted classes removed successfully!")
+if __name__=="__main__":
+    main()
