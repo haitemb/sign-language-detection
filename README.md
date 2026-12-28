@@ -2,11 +2,11 @@
 
 I recorded 1,020 clips of 18 signs and trained a sequence classifier to recognize one sign at a time. The webcam demo draws the hands on a blank canvas and saves only the landmark animation and prediction.
 
-[![Three accelerated hand landmark examples showing predictions for yes, name and mother](media/demo.gif)](media/sign-recognition.mp4)
+[![Hand landmark replay showing the predictions Hello, Name, I love you and Stop](media/demo.gif)](media/sign-recognition.mp4)
 
-[Watch the 14-second MP4](https://github.com/haitemb/sign-language-detection/raw/refs/heads/main/media/sign-recognition.mp4) · [Evaluation report](docs/REPORT.md) · [Per-sign results](docs/per_sign.csv)
+[Watch all 14 examples (42-second MP4)](https://github.com/haitemb/sign-language-detection/raw/refs/heads/main/media/sign-recognition.mp4) · [Evaluation report](docs/REPORT.md) · [Per-sign results](docs/per_sign.csv)
 
-The demo replays three selected webcam takes at 30 frames per second. Each prediction follows 90 captured frames. The displayed score is the largest softmax output, rounded to two decimals. It is not a calibrated probability of correctness.
+The preview shows four of the 14 examples in the full video. The model processed 90 frames per take. For the replay, I trimmed frames without visible hands and adjusted playback to three seconds per sign. Each label and score comes from the original prediction. The score is the largest softmax output rounded to two decimals, not a calibrated probability of correctness.
 
 ## What the model learned
 
